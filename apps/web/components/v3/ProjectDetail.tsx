@@ -48,7 +48,7 @@ export default function ProjectDetail({ w, header = true }: { w: Work; header?: 
   const go = (k: string) => root.current?.querySelector(`[data-sec="${k}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   return (
-    <div ref={root} className="pd" style={{ ['--c' as string]: w.color }}>
+    <div ref={root} className="pd" data-project={w.id} style={{ ['--c' as string]: w.color }}>
       {header && (
         <div className="m-head">
           <span className="m-emoji">{w.emoji}</span>

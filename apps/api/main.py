@@ -7,7 +7,7 @@ import logging
 from app.core.config import settings
 from app.core.db import connect_to_mongo, close_mongo_connection, connect_to_redis, close_redis_connection
 from app.core.security import seed_admin_from_env
-from app.api.endpoints import contact, github, chat, playground, analytics, auth
+from app.api.endpoints import contact, github, chat, playground, analytics, auth, admin
 
 # Initialize Logging
 logging.basicConfig(level=logging.INFO)
@@ -65,6 +65,7 @@ api_router.include_router(chat.router, prefix="/chat", tags=["chat"])
 api_router.include_router(playground.router, prefix="/playground", tags=["playground"])
 api_router.include_router(analytics.router, prefix="/analytics", tags=["analytics"])
 api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
+api_router.include_router(admin.router, prefix="/admin", tags=["admin"])
 
 app.include_router(api_router, prefix=settings.API_V1_STR)
 

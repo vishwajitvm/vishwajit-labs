@@ -1,13 +1,17 @@
 import asyncio
 import json
 import logging
+import time
+from datetime import datetime
 from typing import AsyncIterator, List, Optional
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from app.core.config import settings
+from app.core.db import safe_insert
+from app.services.visitor_info import client_ip
 from app.services.knowledge_base import find_project, get_kb_context, load_kb
 
 router = APIRouter()
@@ -20,6 +24,7 @@ MAX_HISTORY = 12     # earlier turns sent to the model
 class ChatRequest(BaseModel):
     message: str
     history: Optional[List[dict]] = None
+    session_id: Optional[str] = None
 
 
 SYSTEM_INSTRUCTION = f"""You are the AI assistant on the portfolio website of Vishwajit VM, a backend & AI engineer.
@@ -128,10 +133,39 @@ async def stream_gemini(req: ChatRequest) -> AsyncIterator[str]:
     yield DONE
 
 
+async def logged(source: AsyncIterator[str], req: ChatRequest, mode: str, ip: str, ua: str) -> AsyncIterator[str]:
+    """Pass the stream through unchanged, then store the question and answer for the admin console."""
+    started = time.monotonic()
+    answer: List[str] = []
+    try:
+        async for event in source:
+            if event != DONE and event.startswith("data: "):
+                try:
+                    answer.append(json.loads(event[6:].strip()))
+                except ValueError:
+                    pass
+            yield event
+    finally:
+        await safe_insert("chat_logs", {
+            "question": req.message[:MAX_MESSAGE],
+            "answer": "".join(answer)[:6000],
+            "mode": mode,
+            "turns": len(req.history or []) // 2 + 1,
+            "duration_ms": round((time.monotonic() - started) * 1000),
+            "session_id": (req.session_id or "")[:64] or None,
+            "ip_address": ip,
+            "user_agent": ua[:500],
+            "created_at": datetime.utcnow(),
+        })
+
+
 @router.post("/stream")
-async def chat_stream(request: ChatRequest):
+async def chat_stream(request: ChatRequest, http: Request):
     headers = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
     if not request.message.strip():
         return StreamingResponse(stream_offline("hello"), media_type="text/event-stream", headers=headers)
+    mode = "gemini" if settings.GEMINI_API_KEY else "offline"
     source = stream_gemini(request) if settings.GEMINI_API_KEY else stream_offline(request.message)
-    return StreamingResponse(source, media_type="text/event-stream", headers=headers)
+    ip = client_ip(http.headers.get("x-forwarded-for"), http.client.host if http.client else None)
+    ua = http.headers.get("user-agent") or "unknown"
+    return StreamingResponse(logged(source, request, mode, ip, ua), media_type="text/event-stream", headers=headers)

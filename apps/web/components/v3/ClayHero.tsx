@@ -10,6 +10,8 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { bus, log, request, send } from '@/lib/chaos';
+import { sessionId } from '@/lib/track';
+
 
 type Kind = 'box' | 'db' | 'server' | 'gear' | 'cloud' | 'lock' | 'ball' | 'pill' | 'ring';
 const TOYS: { kind: Kind; color: string; label: string; s: number }[] = [
@@ -343,7 +345,7 @@ export default function ClayHero() {
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://vishwajit-labs-backend.onrender.com';
     fetch(`${apiUrl}/api/analytics/log-download`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
-      body: JSON.stringify({ file_type: `resume_${type}`, source: 'hero_button' }),
+      body: JSON.stringify({ file_type: `resume_${type}`, source: 'hero_button', session_id: sessionId() }),
     }).catch(() => {});
     setResumeOpen(false);
   };

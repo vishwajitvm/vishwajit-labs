@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { bus, getLines, metrics, send, setChaos, setMonkeyVisible, subscribe, type LogLine } from '@/lib/chaos';
+import { sessionId, track } from '@/lib/track';
+
 
 /* ---------- Ask my AI: streams from the existing backend /api/chat/stream ---------- */
 type Msg = { role: 'user' | 'model'; content: string };
@@ -22,7 +24,7 @@ export function AskAI() {
     setMsgs(next); setInput(''); setBusy(true);
     try {
       const api = process.env.NEXT_PUBLIC_API_URL || 'https://vishwajit-labs-backend.onrender.com';
-      const res = await fetch(`${api}/api/chat/stream`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text, history: next.slice(0, -1) }) });
+      const res = await fetch(`${api}/api/chat/stream`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text, history: next.slice(0, -1), session_id: sessionId() }) });
       if (!res.ok || !res.body) throw new Error('down');
       const reader = res.body.getReader(); const dec = new TextDecoder();
       let acc = '', buf = '', finished = false;
@@ -52,7 +54,7 @@ export function AskAI() {
 
   return (
     <>
-      <button className={`ai-fab pop ${open ? 'hide' : ''}`} onClick={() => setOpen(true)} aria-label="Ask my AI">✨ <span className="fab-long">Ask my&nbsp;</span>AI</button>
+      <button className={`ai-fab pop ${open ? 'hide' : ''}`} onClick={() => { setOpen(true); track('chat_open', 'button'); }} aria-label="Ask my AI">✨ <span className="fab-long">Ask my&nbsp;</span>AI</button>
       {open && (
         <div className="ai-panel">
           <div className="ai-head"><span className="ai-dot" /><b>Vishwajit’s AI</b><small>usually answers in seconds</small><button onClick={() => setOpen(false)} aria-label="Close chat">✕</button></div>
@@ -132,7 +134,7 @@ export function MonkeyPanel() {
   if (!petsOn) {
     return (
       <div className="mk">
-        <button className="mk-wake pop" onClick={() => setPets(true)}
+        <button className="mk-wake pop" onClick={() => { setPets(true); track('pets_on'); }}
           title="A chaos monkey and a pink snake live here. They break things (on purpose)." aria-label="Let the pets out">
           <span className="em">🐒🐍</span>Let the pets out
         </button>

@@ -5,6 +5,8 @@ import { useEffect, useMemo, useState, type MouseEvent as RME } from 'react';
 import { STACK_LAYERS, STACK_TIPS } from '@/data/stackIcons';
 import { Icon } from '@/components/v3/Icon';
 import ProjectDetail from '@/components/v3/ProjectDetail';
+import { sessionId, track } from '@/lib/track';
+
 export { Icon };
 import { WORK, flatStack, type Work } from '@/data/work';
 import { JOBS } from '@/data/journey';
@@ -110,7 +112,7 @@ export function WorkGrid() {
   const [filter, setFilter] = useState<'all' | Work['kind']>('all');
   const [open, setOpen] = useState<number | null>(null);
   const list = useMemo(() => WORK.filter((w) => filter === 'all' || w.kind === filter), [filter]);
-  const openAt = (i: number) => { setOpen(i); request('GET', `/projects/${list[i].id}`); };
+  const openAt = (i: number) => { setOpen(i); request('GET', `/projects/${list[i].id}`); track('project_open', list[i].id); };
   return (
     <section id="work" className="sec">
       <p className="eyebrow">Selected work</p>
@@ -120,7 +122,7 @@ export function WorkGrid() {
           <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{l}</button>
         ))}
       </div>
-      <div className="grid">
+      <div className="work-grid">
         {list.map((w, i) => (
           <button key={w.id} className={`card ${w.featured ? 'feat' : ''}`} style={{ ['--c' as string]: w.color }}
             data-svc={w.id} data-break data-hide data-push data-perch onMouseMove={tilt} onMouseLeave={untilt} onClick={() => openAt(i)}>
@@ -231,7 +233,7 @@ export function ContactBlock() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setState('sending');
     try {
-      const res = await fetch(`${API()}/api/contact/`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(f) });
+      const res = await fetch(`${API()}/api/contact/`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...f, session_id: sessionId() }) });
       if (!res.ok) throw new Error();
       setState('sent'); log('OK', 'POST /api/contact 201 — message delivered ✉️');
     } catch { setState('error'); }

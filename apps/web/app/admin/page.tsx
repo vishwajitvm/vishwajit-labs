@@ -1,35 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { ShieldCheck, MessageSquare, Download, Users, Bot, Key, LogOut } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { ShieldCheck, Key } from 'lucide-react';
+import Console from '@/components/admin/Console';
+import { API } from '@/components/admin/api';
 
-interface StatsResponse {
-  database?: boolean;
-  visitors_count: number;
-  downloads_count: number;
-  messages_count: number;
-  chat_logs_count: number;
-  recent_messages: Array<{
-    name: string;
-    email: string;
-    message: string;
-    created_at: string;
-  }>;
-  recent_visits: Array<{
-    url: string;
-    visited_at: string;
-    ip_address: string;
-  }>;
-}
-
-const API = process.env.NEXT_PUBLIC_API_URL || 'https://vishwajit-labs-backend.onrender.com';
 const TOKEN_KEY = 'admin-token';
+const EMAIL_KEY = 'admin-email';
 // The token lives only in this tab (sessionStorage) and is checked by the backend on every request.
 const readToken = () => { try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } };
 const writeToken = (t: string) => { try { if (t) sessionStorage.setItem(TOKEN_KEY, t); else sessionStorage.removeItem(TOKEN_KEY); } catch { /* storage blocked */ } };
-
-class AuthError extends Error {}
 
 async function verify(token: string): Promise<boolean> {
   try {
@@ -56,7 +36,7 @@ async function signIn(email: string, password: string): Promise<{ token?: string
   return { error: `Sign-in failed (HTTP ${res.status}). Try again in a minute.` };
 }
 
-export default function AdminDashboard() {
+export default function AdminPage() {
   const [token, setToken] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -68,34 +48,29 @@ export default function AdminDashboard() {
   useEffect(() => {
     const saved = readToken();
     if (!saved) return;
-    verify(saved).then((ok) => { if (ok) setToken(saved); else writeToken(''); });
+    verify(saved).then((ok) => {
+      if (!ok) { writeToken(''); return; }
+      try { setEmail(sessionStorage.getItem(EMAIL_KEY) || ''); } catch { /* storage blocked */ }
+      setToken(saved);
+    });
   }, []);
 
-  const logout = () => {
+  // Stable, so the console's API client isn't rebuilt on every render. A rejected session (401) also lands here.
+  const logout = useCallback(() => {
     const t = readToken();
     if (t) fetch(`${API}/api/auth/logout`, { method: 'POST', headers: { Authorization: `Bearer ${t}` } }).catch(() => {});
     writeToken(''); setToken(''); setPassword('');
-  };
-
-  const { data, isLoading, error } = useQuery<StatsResponse>({
-    queryKey: ['adminStats', token],
-    queryFn: async () => {
-      const res = await fetch(`${API}/api/analytics/dashboard-stats`, { headers: { Authorization: `Bearer ${token}` } });
-      // A rejected session signs the admin out right here, instead of in an effect after render.
-      if (res.status === 401 || res.status === 503) { logout(); throw new AuthError('signed out'); }
-      if (!res.ok) throw new Error('API offline');
-      return res.json();
-    },
-    enabled: isLoggedIn,
-    retry: (n, e) => !(e instanceof AuthError) && n < 2,
-  });
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setChecking(true); setLoginError('');
     const r = await signIn(email.trim(), password);
     setChecking(false);
-    if (r.token) { writeToken(r.token); setToken(r.token); setPassword(''); }
+    if (r.token) {
+      writeToken(r.token); setToken(r.token); setPassword('');
+      try { sessionStorage.setItem(EMAIL_KEY, email.trim()); } catch { /* storage blocked */ }
+    }
     else setLoginError(r.error || 'Sign-in failed.');
   };
 
@@ -160,104 +135,5 @@ export default function AdminDashboard() {
     );
   }
 
-  // 2. Render Main Admin Dashboard
-  return (
-    <div className="min-h-screen bg-[#030303] py-20 px-6 sm:px-12 font-mono">
-      <div className="max-w-6xl mx-auto">
-        
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-12 border-b border-white/5 pb-8">
-          <div>
-            <h1 className="text-2xl font-sans font-bold text-white tracking-tight">System Admin Console</h1>
-            <span className="text-[9px] text-blue-400 tracking-wider">
-              {isLoading ? 'loading…' : error ? 'backend unreachable, retrying…' : data?.database === false ? 'database not connected' : 'telemetry database is live'}
-            </span>
-          </div>
-          <button 
-            onClick={logout}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-red-500/20 bg-red-500/5 text-red-400 text-xs hover:bg-red-500/10 transition-all cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>LOGOUT</span>
-          </button>
-        </div>
-
-        {/* Dashboard Grid Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-12">
-          <div className="p-6 border border-white/5 bg-white/2 rounded-xl flex items-center gap-4">
-            <div className="p-3 rounded-lg bg-blue-500/5 border border-blue-500/20 text-blue-400">
-              <Users className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="text-[9px] text-zinc-500 block uppercase">Visitors</span>
-              <h3 className="text-white text-lg font-bold mt-1">{data?.visitors_count}</h3>
-            </div>
-          </div>
-
-          <div className="p-6 border border-white/5 bg-white/2 rounded-xl flex items-center gap-4">
-            <div className="p-3 rounded-lg bg-purple-500/5 border border-purple-500/20 text-purple-400">
-              <Download className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="text-[9px] text-zinc-500 block uppercase">Resumes</span>
-              <h3 className="text-white text-lg font-bold mt-1">{data?.downloads_count}</h3>
-            </div>
-          </div>
-
-          <div className="p-6 border border-white/5 bg-white/2 rounded-xl flex items-center gap-4">
-            <div className="p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/20 text-emerald-400">
-              <MessageSquare className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="text-[9px] text-zinc-500 block uppercase">Contacts</span>
-              <h3 className="text-white text-lg font-bold mt-1">{data?.messages_count}</h3>
-            </div>
-          </div>
-
-          <div className="p-6 border border-white/5 bg-white/2 rounded-xl flex items-center gap-4">
-            <div className="p-3 rounded-lg bg-amber-500/5 border border-amber-500/20 text-amber-400">
-              <Bot className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="text-[9px] text-zinc-500 block uppercase">AI Chats</span>
-              <h3 className="text-white text-lg font-bold mt-1">{data?.chat_logs_count}</h3>
-            </div>
-          </div>
-        </div>
-
-        {/* Dynamic Lists */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Contact Messages */}
-          <div className="p-8 border border-white/5 bg-white/2 rounded-2xl">
-            <h2 className="text-white text-xs font-bold uppercase tracking-wider mb-6 border-b border-white/5 pb-3">Contact Messages</h2>
-            <div className="flex flex-col gap-4">
-              {data?.recent_messages.map((msg, idx) => (
-                <div key={idx} className="p-4 bg-zinc-950 rounded-xl border border-white/5 text-[10px] leading-relaxed">
-                  <div className="flex justify-between items-center mb-2">
-                    <span className="text-white font-bold">{msg.name} ({msg.email})</span>
-                    <span className="text-zinc-500 text-[8px]">{new Date(msg.created_at).toLocaleDateString()}</span>
-                  </div>
-                  <p className="text-zinc-400 font-mono mt-2">{msg.message}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Visitor History */}
-          <div className="p-8 border border-white/5 bg-white/2 rounded-2xl">
-            <h2 className="text-white text-xs font-bold uppercase tracking-wider mb-6 border-b border-white/5 pb-3">Visitor Logs</h2>
-            <div className="flex flex-col gap-3 font-mono text-[9px] text-zinc-400">
-              {data?.recent_visits.map((visit, idx) => (
-                <div key={idx} className="flex justify-between items-center p-2.5 rounded border border-white/5 bg-zinc-950/40">
-                  <span>{visit.url}</span>
-                  <span className="text-zinc-600">IP: {visit.ip_address} | {new Date(visit.visited_at).toLocaleTimeString()}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  );
+  return <Console token={token} email={email} onLogout={logout} onSignedOut={logout} />;
 }

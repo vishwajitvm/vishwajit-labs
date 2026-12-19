@@ -70,7 +70,7 @@ export function About() {
         <div className="tile t-num c-butter" data-break data-perch onMouseMove={tilt} onMouseLeave={untilt}><b>5+</b><span>years shipping to production</span></div>
         <div className="tile t-now c-lilac" data-break data-hide data-perch onMouseMove={tilt} onMouseLeave={untilt}>
           <small>Right now</small><b>Backend Developer @ SPNX</b>
-          <span>Sole backend for an EU VAT platform — 244 endpoints, 3/3 security audits passed.</span>
+          <span>Sole backend for FSVAT, an EU VAT platform — 278 endpoints, security-audited, live on Azure.</span>
           <a href="https://fsvat.spnx.ai/" target="_blank" rel="noopener">fsvat.spnx.ai ↗</a>
         </div>
         <div className="tile t-award c-peach" data-break data-perch onMouseMove={tilt} onMouseLeave={untilt}><span className="big">🏆</span><b>Outstanding Performance Award</b><span>Bee Logical · Nov 2024</span></div>

@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web · typecheck & build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # The lockfile was made on Windows, so it only lists Tailwind's Windows binary
+      # (npm/cli#4828). Unpack the Linux one at the same version, without re-resolving the tree.
+      - name: Add Tailwind's Linux native binary
+        working-directory: apps/web/node_modules/@tailwindcss
+        run: |
+          V=$(node -p "require('./oxide/package.json').version")
+          npm pack "@tailwindcss/oxide-linux-x64-gnu@$V" --silent
+          mkdir -p oxide-linux-x64-gnu
+          tar -xzf tailwindcss-oxide-linux-x64-gnu-*.tgz -C oxide-linux-x64-gnu --strip-components=1
+          rm tailwindcss-oxide-linux-x64-gnu-*.tgz
+      - name: Typecheck
+        working-directory: apps/web
+        run: npx tsc --noEmit
+      - name: Build
+        working-directory: apps/web
+        run: npx next build
+      - name: AI knowledge base is in sync with the site data
+        working-directory: apps/web
+        run: |
+          npm run export:kb
+          git diff --exit-code -- ../api/app/services/knowledge.json || {
+            echo "::error::knowledge.json is out of date. Run 'cd apps/web && npm run export:kb' and commit it."
+            exit 1
+          }
+      # Advisory until the older react-hooks findings in ChatWidget/Widgets are fixed.
+      - name: Lint (advisory)
+        working-directory: apps/web
+        continue-on-error: true
+        run: npx eslint .
+
+  api:
+    name: API · tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: apps/api/requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Pytest
+        run: python -m pytest -q
+
+  docker-api:
+    name: API · Docker image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the Render image
+        run: docker build -f docker/Dockerfile.api -t vishwajit-labs-api:ci .

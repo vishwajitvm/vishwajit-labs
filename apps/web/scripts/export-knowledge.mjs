@@ -17,7 +17,7 @@ const PROFILE = {
   experience: '5+ years',
   summary:
     'Builds the part of apps you don’t see: APIs, databases, queues and AI agents, for hiring, real estate, finance, retail and civic-tech teams. Focus: systems that keep working when something goes wrong.',
-  current_role: 'Backend Developer at SPNX (2026 to now): sole backend developer on an EU VAT-registration platform, live at fsvat.spnx.ai.',
+  current_role: 'Backend Developer at SPNX (2026 to now): sole backend developer on FSVAT (FLO by SPNX), an EU VAT-registration platform live at fsvat.spnx.ai: 278 endpoints, 29 NestJS modules, 65 models on SQL Server / Azure SQL.',
   award: 'Outstanding Performance Award, Bee Logical Software Solutions, November 2024.',
   availability: 'Open to freelance, contract and full-time roles. He replies to every message.',
   contact: 'Email vishwajitmall50@gmail.com, or use the contact form at the bottom of the portfolio.',
@@ -33,7 +33,7 @@ const PROFILE = {
     open_source_org: 'https://github.com/vishwajit-vm',
   },
   open_source:
-    'Maintains the vishwajit-vm GitHub organisation, home of Strutvane: an open-source TypeScript framework and package ecosystem for enterprise B2B apps. Phase 0 (foundations) is complete and Phase 1 is next. Its 10 npm package names (strutvane, create-strutvane and @strutvane/*) are reserved placeholders; nothing is released on npm yet.',
+    'Founded and maintains Strutvane (github.com/vishwajit-vm), an open-source TypeScript framework and package ecosystem for enterprise B2B apps: Laravel’s developer experience, built natively for TypeScript. As of 19 December 2026, 18 packages are live on npm on the 0.5 line: @strutvane/framework 0.5.4, @strutvane/auth 0.5.2, @strutvane/ui 0.5.0 with the Crisp and Vivid designs, create-strutvane 0.5.2 (npm create strutvane@latest), the npx strutvane launcher and 11 add-ons (redis, health, social-login, search, charts, import-export, log-viewer, queue-dashboard, inspector, dashboards, observability). It is pre-1.0: APIs can still change. Docs: https://strutvane-docs.vercel.app/',
 };
 
 const knowledge = {

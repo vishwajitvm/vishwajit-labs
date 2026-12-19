@@ -522,7 +522,7 @@ export const WORK: Work[] = [
   // ---------------- open source: the Strutvane ecosystem (github.com/vishwajit-vm) ----------------
   // Facts checked against npm and the hub repo on 2026-12-19.
   {
-    id: 'strutvane', name: 'Strutvane', tagline: 'Laravel’s ecosystem for TypeScript · 18 packages on npm', kind: 'oss', org: 'vishwajit-vm', when: 'Nov 2026 – now', emoji: '🧭', color: '#9FD0FF', featured: true, status: 'Live on npm · 0.5',
+    id: 'strutvane', name: 'Strutvane', tagline: 'Laravel’s ecosystem for TypeScript · 18 packages on npm', kind: 'oss', org: 'vishwajit-vm', when: 'Jan 2026 – now', emoji: '🧭', color: '#9FD0FF', featured: true, status: 'Live on npm · 0.5',
     stats: ['18 packages on npm', '0.5 core train', '23 ADRs · 12 RFCs', '~7,000 framework tests'],
     links: { live: 'https://strutvane-docs.vercel.app/docs/0.5.x/introduction/', code: 'https://github.com/vishwajit-vm/strutvane', docs: 'https://strutvane-docs.vercel.app/docs/0.5.x/introduction/', npm: 'https://www.npmjs.com/~vishwajitjitvm' },
     packages: [
@@ -535,7 +535,7 @@ export const WORK: Work[] = [
       { name: 'strutvane', url: 'https://www.npmjs.com/package/strutvane', note: '0.2.1 · npx strutvane runs the project’s own CLI' },
       { name: '+ 11 add-ons', url: 'https://www.npmjs.com/~vishwajitjitvm', note: 'redis, health, social-login, search, charts, import-export, log-viewer, queue-dashboard, inspector, dashboards, observability' },
     ],
-    overview: 'Strutvane is my open-source TypeScript framework and package ecosystem for enterprise B2B apps — Laravel’s developer experience, built natively for TypeScript. Run npm create strutvane@latest, write a migration, run node strut migrate, and you get the model, a secured CRUD API with OpenAPI, sign-in with RBAC and multi-tenancy, and a complete admin UI. I founded it in November 2026; by mid-December the 0.5 core train and 11 add-ons — 18 packages — were live on npm, all MIT-licensed and published through npm trusted publishing.',
+    overview: 'Strutvane is my open-source TypeScript framework and package ecosystem for enterprise B2B apps — Laravel’s developer experience, built natively for TypeScript. Run npm create strutvane@latest, write a migration, run node strut migrate, and you get the model, a secured CRUD API with OpenAPI, sign-in with RBAC and multi-tenancy, and a complete admin UI. I founded it in January 2026; by December 2026 the 0.5 core train and 11 add-ons — 18 packages — were live on npm, all MIT-licensed and published through npm trusted publishing.',
     problem: 'Every B2B product rebuilds the same backbone by hand: CRUD APIs, migrations, login, roles and permissions, tenant isolation, audit logs, queues and admin screens. Node has great libraries but no batteries-included framework like Laravel or Rails — code generators leave code nobody wants to touch, low-code tools lock you in, and most frameworks keep RBAC, audit and SSO behind a paid tier.',
     why: 'The goal is a realistic B2B app — 10–20 models, auth, RBAC and a full UI — running in one to two hours, without giving up ownership. Migrations are the source of truth, generated files stay thin, every line is ordinary TypeScript you can override or eject, and enterprise features (RBAC, audit, multi-tenancy, SSO hooks) stay MIT in the open core.',
     audience: 'TypeScript teams building internal tools, admin panels and multi-tenant B2B SaaS — and Laravel developers who want the same flow in Node.',

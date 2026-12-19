@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, type MouseEvent as RME } from 'react';
 import { STACK_LAYERS, STACK_TIPS } from '@/data/stackIcons';
 import { Icon } from '@/components/v3/Icon';
 import ProjectDetail from '@/components/v3/ProjectDetail';
+import ClaySelect from '@/components/v3/ClaySelect';
 import { sessionId, track } from '@/lib/track';
 
 export { Icon };
@@ -238,7 +239,7 @@ export function ContactBlock() {
       setState('sent'); log('OK', 'POST /api/contact 201 — message delivered ✉️');
     } catch { setState('error'); }
   };
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   return (
     <section id="contact" className="sec">
       <div className="contact" data-perch>
@@ -267,7 +268,7 @@ export function ContactBlock() {
             <label>Email<input required type="email" value={f.email} onChange={set('email')} placeholder="ada@company.com" /></label>
             <div className="row2">
               <label>Company<input value={f.company} onChange={set('company')} placeholder="Optional" /></label>
-              <label>Budget<select value={f.budget} onChange={set('budget')}><option value="">Optional</option><option>Under $2k</option><option>$2k – $10k</option><option>$10k+</option><option>Full-time role</option></select></label>
+              <ClaySelect label="Budget" value={f.budget} onChange={(v) => setF({ ...f, budget: v })} options={['Under $2k', '$2k – $10k', '$10k+', 'Full-time role']} />
             </div>
             <label>What are you building?<textarea required rows={4} value={f.message} onChange={set('message')} placeholder="A few lines about the project…" /></label>
             <button className="btn btn-orange pop" disabled={state === 'sending'}>{state === 'sending' ? 'Sending…' : 'Send message →'}</button>

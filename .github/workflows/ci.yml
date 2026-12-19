@@ -25,6 +25,16 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --no-audit --no-fund
+      # The lockfile was made on Windows, so it only lists Tailwind's Windows binary
+      # (npm/cli#4828). Unpack the Linux one at the same version, without re-resolving the tree.
+      - name: Add Tailwind's Linux native binary
+        working-directory: apps/web/node_modules/@tailwindcss
+        run: |
+          V=$(node -p "require('./oxide/package.json').version")
+          npm pack "@tailwindcss/oxide-linux-x64-gnu@$V" --silent
+          mkdir -p oxide-linux-x64-gnu
+          tar -xzf tailwindcss-oxide-linux-x64-gnu-*.tgz -C oxide-linux-x64-gnu --strip-components=1
+          rm tailwindcss-oxide-linux-x64-gnu-*.tgz
       - name: Typecheck
         working-directory: apps/web
         run: npx tsc --noEmit

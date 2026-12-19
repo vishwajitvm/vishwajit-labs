@@ -49,11 +49,9 @@ jobs:
             echo "::error::knowledge.json is out of date. Run 'cd apps/web && npm run export:kb' and commit it."
             exit 1
           }
-      # Advisory until the older react-hooks findings in ChatWidget/Widgets are fixed.
-      - name: Lint (advisory)
+      - name: Lint
         working-directory: apps/web
-        continue-on-error: true
-        run: npx eslint .
+        run: npx eslint . --max-warnings 0
 
   api:
     name: API · tests

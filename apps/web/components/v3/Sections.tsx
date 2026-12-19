@@ -207,6 +207,8 @@ export function GitHubLive() {
           <div className="tile c-butter" data-perch><b>{user?.public_repos ?? '—'}</b><span>public repositories</span></div>
           <div className="tile c-mint" data-perch><b>{user?.followers ?? '—'}</b><span>followers</span></div>
           <a className="tile c-lilac gh-cta" href="https://github.com/vishwajitvm" target="_blank" rel="noopener"><b>@vishwajitvm</b><span>Follow on GitHub ↗</span></a>        </div>
+        {/* A third-party SVG with an onError fallback: next/image would add nothing here. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         {chartOk && <div className="gh-chart tile"><img src="https://ghchart.rshah.org/FF5B1F/vishwajitvm" alt="GitHub contribution chart" onError={() => setChartOk(false)} /></div>}
         <div className="gh-repos">
           {repos.map((r) => (

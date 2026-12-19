@@ -38,8 +38,11 @@ export function AskAI() {
           const data = ev.split('\n').filter((l) => l.startsWith('data: ')).map((l) => l.slice(6)).join('\n');
           if (!data) continue;
           if (data === '[DONE]') { finished = true; break; }
-          try { acc += JSON.parse(data); } catch { acc += data; }
-          setMsgs((m) => { const u = [...m]; u[u.length - 1] = { role: 'model', content: acc }; return u; });
+          let piece: string;
+          try { piece = JSON.parse(data); } catch { piece = data; }
+          acc += piece;
+          const content = acc;   // the updater runs later, so it gets a snapshot, not the changing variable
+          setMsgs((m) => { const u = [...m]; u[u.length - 1] = { role: 'model', content }; return u; });
         }
       }
     } catch {
@@ -75,32 +78,45 @@ const ICON: Record<string, string> = { ERROR: '💥', WARN: '⚠️', OK: '✅',
 type PanelPrefs = { mute?: boolean; collapsed?: boolean; hidden?: boolean };
 const PREFS_KEY = 'chaos-panel';
 const loadPrefs = (): PanelPrefs => { try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); } catch { return {}; } };
-const savePrefs = (p: PanelPrefs) => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* private mode */ } };
+// The saved prefs are an external store (localStorage), read with useSyncExternalStore so the
+// server render and hydration use the defaults and the browser then switches to what was saved.
+const prefsListeners = new Set<() => void>();
+const savePrefs = (p: PanelPrefs) => {
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* private mode */ }
+  prefsCache = null; prefsListeners.forEach((l) => l());
+};
+const subscribePrefs = (l: () => void) => { prefsListeners.add(l); return () => { prefsListeners.delete(l); }; };
+type ShownPrefs = { mute: boolean; collapsed: boolean };
+const SERVER_PREFS: ShownPrefs = { mute: false, collapsed: false };
+let prefsCache: ShownPrefs | null = null;
+const getPrefs = (): ShownPrefs => {
+  if (!prefsCache) {
+    const p = loadPrefs();
+    // Phones start muted, since the notes cover a lot of a small screen.
+    prefsCache = { mute: p.mute ?? window.innerWidth < 640, collapsed: p.collapsed ?? false };
+  }
+  return prefsCache;
+};
 
 export function MonkeyPanel() {
   const lines = useSyncExternalStore(subscribe, getLines, () => empty);
   const [, force] = useState(0);
   const [toasts, setToasts] = useState<LogLine[]>([]);
   // Pop-up notes can be muted and the whole bar collapsed; both are remembered per visitor.
-  // Phones start muted, since the notes cover a lot of a small screen.
-  const [mute, setMute] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const { mute, collapsed } = useSyncExternalStore(subscribePrefs, getPrefs, () => SERVER_PREFS);
   const seen = useRef(0);
   useEffect(() => {
-    const p = loadPrefs();
-    setMute(p.mute ?? window.innerWidth < 640);
-    setCollapsed(p.collapsed ?? false);
-    if (p.hidden === false) setMonkeyVisible(true);   // pets stay off unless this visitor turned them on before
+    if (loadPrefs().hidden === false) setMonkeyVisible(true);   // pets stay off unless this visitor turned them on before
   }, []);
   const petsOn = useSyncExternalStore(subscribe, () => metrics.monkeyVisible, () => false);
   const setPets = (on: boolean) => {
     setMonkeyVisible(on);
     savePrefs({ ...loadPrefs(), hidden: !on, collapsed: false });
-    setCollapsed(false); setToasts([]);
+    setToasts([]);
   };
   const update = (p: PanelPrefs) => {
     const next = { ...loadPrefs(), mute, collapsed, ...p };
-    setMute(!!next.mute); setCollapsed(!!next.collapsed); savePrefs(next);
+    savePrefs(next);
     if (next.mute || next.collapsed) setToasts([]);
   };
   useEffect(() => {

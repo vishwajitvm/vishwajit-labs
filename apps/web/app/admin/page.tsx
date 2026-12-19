@@ -81,14 +81,14 @@ export default function AdminDashboard() {
     queryKey: ['adminStats', token],
     queryFn: async () => {
       const res = await fetch(`${API}/api/analytics/dashboard-stats`, { headers: { Authorization: `Bearer ${token}` } });
-      if (res.status === 401 || res.status === 503) throw new AuthError('signed out');
+      // A rejected session signs the admin out right here, instead of in an effect after render.
+      if (res.status === 401 || res.status === 503) { logout(); throw new AuthError('signed out'); }
       if (!res.ok) throw new Error('API offline');
       return res.json();
     },
     enabled: isLoggedIn,
     retry: (n, e) => !(e instanceof AuthError) && n < 2,
   });
-  useEffect(() => { if (error instanceof AuthError) logout(); }, [error]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();

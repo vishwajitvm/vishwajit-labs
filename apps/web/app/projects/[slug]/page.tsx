@@ -1,13 +1,15 @@
 'use client';
 
-import { use } from 'react';
+import { use, useEffect } from 'react';
 import Link from 'next/link';
 import { WORK, workById } from '@/data/work';
 import ProjectDetail from '@/components/v3/ProjectDetail';
+import { logVisit, track } from '@/lib/track';
 
 export default function ProjectPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
   const w = workById(slug);
+  useEffect(() => { logVisit(); if (workById(slug)) track('project_open', slug); }, [slug]);
 
   if (!w) {
     return (

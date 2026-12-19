@@ -1,54 +1,84 @@
 from fastapi import APIRouter, Depends, Request, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from datetime import datetime, timedelta
 from typing import Optional
 from app.core.db import get_database, safe_insert
 from app.core.security import require_admin
+from app.services.visitor_info import client_ip as first_ip
 
 router = APIRouter()
 
 class VisitorLog(BaseModel):
-    url: str
-    referrer: Optional[str] = None
-    screen_resolution: Optional[str] = None
-    language: Optional[str] = None
+    url: str = Field(max_length=500)
+    referrer: Optional[str] = Field(default=None, max_length=1000)
+    screen_resolution: Optional[str] = Field(default=None, max_length=30)
+    language: Optional[str] = Field(default=None, max_length=40)
+    # Added for the admin console; older clients simply leave them out.
+    session_id: Optional[str] = Field(default=None, max_length=64)
+    timezone: Optional[str] = Field(default=None, max_length=64)
+    viewport: Optional[str] = Field(default=None, max_length=30)
+    title: Optional[str] = Field(default=None, max_length=200)
+    utm_source: Optional[str] = Field(default=None, max_length=100)
+    utm_medium: Optional[str] = Field(default=None, max_length=100)
+    utm_campaign: Optional[str] = Field(default=None, max_length=100)
+    returning: Optional[bool] = None
+
 
 class DownloadLog(BaseModel):
-    file_type: str  # e.g., "resume_pdf", "resume_html"
-    source: Optional[str] = None  # e.g., "hero_button", "terminal"
+    file_type: str = Field(max_length=60)  # e.g., "resume_pdf", "resume_html"
+    source: Optional[str] = Field(default=None, max_length=60)  # e.g., "hero_button", "terminal"
+    session_id: Optional[str] = Field(default=None, max_length=64)
+
+
+class EventLog(BaseModel):
+    """A click worth knowing about: a project opened, a link followed, the chat opened."""
+    name: str = Field(pattern=r"^[a-z][a-z0-9_]{1,39}$")
+    label: Optional[str] = Field(default=None, max_length=200)
+    path: Optional[str] = Field(default=None, max_length=300)
+    session_id: Optional[str] = Field(default=None, max_length=64)
+
 
 @router.post("/log-visit")
 async def log_visit(log: VisitorLog, request: Request):
     # Best effort: analytics must never error for a visitor.
-    client_ip = request.headers.get("x-forwarded-for") or request.client.host
-    user_agent = request.headers.get("user-agent") or "unknown"
-    
+    forwarded = request.headers.get("x-forwarded-for")
+    fallback = request.client.host if request.client else None
     visit_entry = {
-        "url": log.url,
-        "referrer": log.referrer,
-        "screen_resolution": log.screen_resolution,
-        "language": log.language,
-        "ip_address": client_ip,
-        "user_agent": user_agent,
-        "visited_at": datetime.utcnow()
+        **log.model_dump(exclude_none=True),
+        "ip_address": first_ip(forwarded, fallback),
+        "ip_chain": forwarded or fallback,
+        "user_agent": (request.headers.get("user-agent") or "unknown")[:500],
+        "visited_at": datetime.utcnow(),
     }
-    
     stored = await safe_insert("visitors", visit_entry)
     return {"status": "success", "stored": bool(stored)}
 
+
 @router.post("/log-download")
 async def log_download(log: DownloadLog, request: Request):
-    client_ip = request.headers.get("x-forwarded-for") or request.client.host
-    
+    forwarded = request.headers.get("x-forwarded-for")
     download_entry = {
-        "file_type": log.file_type,
-        "source": log.source,
-        "ip_address": client_ip,
-        "downloaded_at": datetime.utcnow()
+        **log.model_dump(exclude_none=True),
+        "ip_address": first_ip(forwarded, request.client.host if request.client else None),
+        "user_agent": (request.headers.get("user-agent") or "unknown")[:500],
+        "downloaded_at": datetime.utcnow(),
     }
-    
     stored = await safe_insert("downloads", download_entry)
     return {"status": "success", "stored": bool(stored)}
+
+
+@router.post("/log-event")
+async def log_event(log: EventLog, request: Request):
+    forwarded = request.headers.get("x-forwarded-for")
+    event = {
+        **log.model_dump(exclude_none=True),
+        "ip_address": first_ip(forwarded, request.client.host if request.client else None),
+        "user_agent": (request.headers.get("user-agent") or "unknown")[:500],
+        "created_at": datetime.utcnow(),
+    }
+    stored = await safe_insert("events", event)
+    return {"status": "success", "stored": bool(stored)}
+
 
 @router.get("/dashboard-stats", dependencies=[Depends(require_admin)])
 async def get_dashboard_stats(db = Depends(get_database)):

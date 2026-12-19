@@ -4,11 +4,12 @@ from datetime import datetime
 from typing import Optional
 
 import httpx
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, EmailStr, Field
 
 from app.core.config import settings
 from app.core.db import safe_insert
+from app.services.visitor_info import client_ip
 
 router = APIRouter()
 logger = logging.getLogger("uvicorn")
@@ -22,6 +23,7 @@ class ContactForm(BaseModel):
     job: Optional[str] = Field(default=None, max_length=160)
     budget: Optional[str] = Field(default=None, max_length=60)
     resume_url: Optional[str] = Field(default=None, max_length=500)
+    session_id: Optional[str] = Field(default=None, max_length=64)
 
 
 async def send_email_via_resend(form: ContactForm) -> bool:
@@ -63,11 +65,13 @@ async def send_email_via_resend(form: ContactForm) -> bool:
 
 @router.post("")
 @router.post("/")
-async def create_contact(form: ContactForm):
+async def create_contact(form: ContactForm, request: Request):
     """Store the message and email it. Succeeds if either works, so one outage never loses a message."""
     doc = form.model_dump()
     doc["created_at"] = datetime.utcnow()
     doc["replied"] = False
+    doc["ip_address"] = client_ip(request.headers.get("x-forwarded-for"), request.client.host if request.client else None)
+    doc["user_agent"] = (request.headers.get("user-agent") or "unknown")[:500]
 
     message_id = await safe_insert("messages", doc)
     email_sent = await send_email_via_resend(form)
